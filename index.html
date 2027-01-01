@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<title>Notes</title>
+<style>
+:root{
+  --wall: radial-gradient(1200px 800px at 10% 10%, #ffb3d9 0%, transparent 60%),
+          radial-gradient(1000px 700px at 90% 20%, #a8c8ff 0%, transparent 55%),
+          radial-gradient(900px 700px at 50% 100%, #ffd59e 0%, transparent 60%), #eae6f5;
+  --win: rgba(255,255,255,.72);
+  --side: rgba(246,244,250,.55);
+  --list: rgba(255,255,255,.55);
+  --line: rgba(0,0,0,.08);
+  --text: #1d1d1f;
+  --muted: #86868b;
+  --hover: rgba(0,0,0,.05);
+  --sel: rgba(10,132,255,.14);
+  --accent: #0a84ff;
+  --field: rgba(0,0,0,.05);
+  --shadow: 0 30px 80px rgba(40,20,80,.25), 0 0 0 .5px rgba(0,0,0,.12);
+  --code: rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme=light]){
+    --wall: radial-gradient(1200px 800px at 10% 10%, #5b1f5c 0%, transparent 60%),
+            radial-gradient(1000px 700px at 90% 20%, #1c3a78 0%, transparent 55%),
+            radial-gradient(900px 700px at 50% 100%, #5a3a12 0%, transparent 60%), #111018;
+    --win: rgba(30,30,34,.72); --side: rgba(40,40,46,.55); --list: rgba(28,28,32,.5);
+    --line: rgba(255,255,255,.08); --text:#f5f5f7; --muted:#98989d; --hover: rgba(255,255,255,.06);
+    --sel: rgba(10,132,255,.28); --field: rgba(255,255,255,.07);
+    --shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 .5px rgba(255,255,255,.12); --code: rgba(255,255,255,.08);
+  }
+}
+:root[data-theme=dark]{
+  --wall: radial-gradient(1200px 800px at 10% 10%, #5b1f5c 0%, transparent 60%),
+          radial-gradient(1000px 700px at 90% 20%, #1c3a78 0%, transparent 55%),
+          radial-gradient(900px 700px at 50% 100%, #5a3a12 0%, transparent 60%), #111018;
+  --win: rgba(30,30,34,.72); --side: rgba(40,40,46,.55); --list: rgba(28,28,32,.5);
+  --line: rgba(255,255,255,.08); --text:#f5f5f7; --muted:#98989d; --hover: rgba(255,255,255,.06);
+  --sel: rgba(10,132,255,.28); --field: rgba(255,255,255,.07);
+  --shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 .5px rgba(255,255,255,.12); --code: rgba(255,255,255,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--wall); background-attachment:fixed; color:var(--text);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased; padding:18px; overflow:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.app{
+  height:100%; display:grid; grid-template-columns:230px 310px 1fr;
+  background:var(--win); border-radius:14px; overflow:hidden; box-shadow:var(--shadow);
+  backdrop-filter:blur(40px) saturate(180%); -webkit-backdrop-filter:blur(40px) saturate(180%);
+}
+/* Sidebar */
+.side{background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:14px 10px}
+.dots{display:flex;gap:8px;padding:2px 6px 16px}
+.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:20px;padding:0 8px 12px;letter-spacing:-.02em}
+.search{display:flex;align-items:center;gap:6px;background:var(--field);border-radius:8px;padding:6px 9px;margin:0 2px 14px}
+.search input{flex:1;border:0;background:none;outline:none;color:var(--text);font:inherit}
+.search kbd{font:11px -apple-system,system-ui;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.sec{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px}
+.nav{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:7px;text-align:left}
+.nav:hover{background:var(--hover)}
+.nav.on{background:var(--sel)}
+.nav .n{margin-left:auto;color:var(--muted);font-size:12px}
+.nav .dot{width:10px;height:10px;border-radius:50%}
+.side .grow{flex:1}
+.tools{display:flex;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.tools button{flex:1;padding:7px 0;border-radius:7px;font-size:12px;color:var(--muted)}
+.tools button:hover{background:var(--hover);color:var(--text)}
+/* List */
+.list{background:var(--list);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.listhead{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.listhead h2{margin:0;font-size:15px}
+.listhead .sub{color:var(--muted);font-size:12px}
+.icon{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--muted)}
+.icon:hover{background:var(--hover);color:var(--text)}
+.icon svg{width:17px;height:17px}
+.items{overflow:auto;flex:1;padding:0 8px 10px}
+.item{padding:10px 12px;border-radius:9px;cursor:pointer;margin-bottom:2px;position:relative}
+.item:hover{background:var(--hover)}
+.item.on{background:var(--sel)}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.item .t .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.item .m{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.item .m b{font-weight:500;color:var(--text);opacity:.75;margin-right:6px}
+.pin{font-size:11px}
+.empty{color:var(--muted);text-align:center;padding:40px 20px}
+/* Editor */
+.ed{display:flex;flex-direction:column;min-width:0;background:transparent}
+.bar{display:flex;align-items:center;gap:4px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.bar .stamp{color:var(--muted);font-size:12px;margin-right:auto}
+.swatches{display:flex;gap:5px;margin:0 8px}
+.sw{width:16px;height:16px;border-radius:50%;border:2px solid transparent}
+.sw.on{border-color:var(--text)}
+.sw.none{background:conic-gradient(#ff5f57,#ffd60a,#30d158,#0a84ff,#bf5af2,#ff5f57);opacity:.35}
+.icon.on{color:var(--accent);background:var(--sel)}
+.page{flex:1;overflow:auto;padding:34px 56px 60px;max-width:860px;width:100%;margin:0 auto}
+.title{width:100%;border:0;outline:none;background:none;color:var(--text);
+  font:700 30px/1.2 ui-serif,"New York",Georgia,serif;letter-spacing:-.01em;margin-bottom:14px}
+.title::placeholder,.body::placeholder{color:var(--muted);opacity:.6}
+.body{width:100%;min-height:60vh;border:0;outline:none;resize:none;background:none;color:var(--text);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.prev{font-size:16px;line-height:1.7}
+.prev h1,.prev h2,.prev h3{font-family:ui-serif,"New York",Georgia,serif;margin:1.2em 0 .4em;line-height:1.25}
+.prev h1{font-size:26px}.prev h2{font-size:21px}.prev h3{font-size:18px}
+.prev p{margin:.5em 0}
+.prev ul,.prev ol{padding-left:1.4em;margin:.4em 0}
+.prev li.task{list-style:none;margin-left:-1.4em;display:flex;gap:8px;align-items:baseline}
+.prev li.task input{accent-color:var(--accent);transform:scale(1.15);cursor:pointer}
+.prev li.done span{text-decoration:line-through;color:var(--muted)}
+.prev code{background:var(--code);padding:1px 6px;border-radius:5px;font:13.5px ui-monospace,"SF Mono",Menlo,monospace}
+.prev pre{background:var(--code);padding:12px 14px;border-radius:9px;overflow:auto}
+.prev pre code{background:none;padding:0}
+.prev blockquote{margin:.6em 0;padding:2px 14px;border-left:3px solid var(--accent);color:var(--muted)}
+.prev hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}
+.prev a{color:var(--accent)}
+.prev mark{background:#ffd60a66;color:inherit;border-radius:3px;padding:0 2px}
+.foot{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding:8px 16px;border-top:1px solid var(--line)}
+.none-sel{flex:1;display:grid;place-items:center;color:var(--muted);text-align:center}
+.none-sel button{margin-top:10px;background:var(--accent);color:#fff;padding:7px 14px;border-radius:8px}
+.toast{position:fixed;bottom:34px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:rgba(0,0,0,.78);color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:980px){ .app{grid-template-columns:0 280px 1fr} .side{display:none} .page{padding:24px} body{padding:0} .app{border-radius:0} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="brand">Notes</div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Search" autocomplete="off"><kbd>⌘K</kbd>
+    </label>
+    <div class="sec">Library</div>
+    <div id="nav"></div>
+    <div class="sec">Colors</div>
+    <div id="colors"></div>
+    <div class="grow"></div>
+    <div class="tools">
+      <button id="theme" title="Switch theme">◐ Theme</button>
+      <button id="exp" title="Download all notes as a file">↓ Export</button>
+      <button id="imp" title="Load notes from a file">↑ Import</button>
+    </div>
+    <input type="file" id="file" accept="application/json" hidden>
+  </aside>
+
+  <section class="list">
+    <div class="listhead">
+      <div><h2 id="lt">All Notes</h2><div class="sub" id="lc"></div></div>
+      <button class="icon" id="new" title="New note (⌘N)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+    <div class="items" id="items"></div>
+  </section>
+
+  <main class="ed" id="ed"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'mac-notes-v1';
+const COLORS = { red:'#ff5f57', orange:'#ff9f0a', yellow:'#ffd60a', green:'#30d158', blue:'#0a84ff', purple:'#bf5af2' };
+let store = { notes: [], theme: 'auto' };
+let state = { cur: null, filter: 'all', q: '', preview: false };
+const $ = s => document.querySelector(s);
+
+/* ---------- storage ---------- */
+function load(){
+  try { const s = localStorage.getItem(KEY); if (s) store = Object.assign(store, JSON.parse(s)); } catch(e) {}
+  if (!store.notes.length) seed();
+}
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e) {} }, 250); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+function seed(){
+  const now = Date.now();
+  store.notes = [
+    { id: uid(), title: 'Welcome to Notes ✨', color: 'purple', pinned: true, created: now, updated: now,
+      body: `# Your new notes app\n\nEverything saves automatically in this browser.\n\n## Shortcuts\n- **⌘N** new note\n- **⌘K** search\n- **⌘E** switch between writing and preview\n\n## Formatting\nWrite *italic*, **bold**, ~~strike~~, ==highlight== and \`code\`.\n\n- [x] Open the app\n- [ ] Put it on GitHub Pages\n- [ ] Pin it to the Dock\n\n> Tip: click the checkboxes in preview mode.` },
+    { id: uid(), title: 'Ideas', color: 'yellow', pinned: false, created: now - 86400000, updated: now - 86400000,
+      body: '- Learn GitHub branches\n- Try a pull request\n- Add my own color theme' }
+  ];
+  state.preview = true;
+}
+
+/* ---------- helpers ---------- */
+function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function inline(s){
+  s = esc(s); const codes = [];
+  s = s.replace(/`([^`]+)`/g, (m,c) => { codes.push(c); return '\u0000' + (codes.length-1) + '\u0000'; });
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+       .replace(/~~(.+?)~~/g, '<del>$1</del>')
+       .replace(/==(.+?)==/g, '<mark>$1</mark>')
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (m,i) => '<code>' + codes[i] + '</code>');
+}
+function md(src){
+  const lines = src.split('\n'), out = [];
+  let list = null, inCode = false, code = [];
+  const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  const open = t => { if (list !== t) { close(); out.push('<' + t + '>'); list = t; } };
+  lines.forEach((ln, i) => {
+    if (ln.trim().startsWith('```')) {
+      if (inCode) { out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>'); code = []; inCode = false; }
+      else { close(); inCode = true; }
+      return;
+    }
+    if (inCode) { code.push(ln); return; }
+    let m;
+    if ((m = ln.match(/^(#{1,3})\s+(.*)/))) { close(); const n = m[1].length; out.push(`<h${n}>${inline(m[2])}</h${n}>`); }
+    else if ((m = ln.match(/^\s*[-*]\s+\[( |x|X)\]\s*(.*)/))) { open('ul'); const on = m[1] !== ' ';
+      out.push(`<li class="task${on?' done':''}"><input type="checkbox" data-line="${i}"${on?' checked':''}><span>${inline(m[2])}</span></li>`); }
+    else if ((m = ln.match(/^\s*[-*]\s+(.*)/))) { open('ul'); out.push('<li>' + inline(m[1]) + '</li>'); }
+    else if ((m = ln.match(/^\s*\d+\.\s+(.*)/))) { open('ol'); out.push('<li>' + inline(m[1]) + '</li>'); }
+    else if ((m = ln.match(/^>\s?(.*)/))) { close(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); }
+    else if (/^\s*---+\s*$/.test(ln)) { close(); out.push('<hr>'); }
+    else if (!ln.trim()) { close(); }
+    else { close(); out.push('<p>' + inline(ln) + '</p>'); }
+  });
+  if (inCode) out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>');
+  close();
+  return out.join('');
+}
+function when(t){
+  const d = new Date(t), now = new Date(), s = (now - d) / 1000;
+  if (s < 60) return 'Just now';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], {month:'short', day:'numeric'});
+}
+function snippet(b){ const l = b.split('\n').map(x => x.replace(/^[#>\-*\s\d.\[\]xX]+/, '').trim()).filter(Boolean); return l[0] || 'No additional text'; }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1600); }
+const cur = () => store.notes.find(n => n.id === state.cur);
+
+/* ---------- views ---------- */
+function visible(){
+  let ns = store.notes.slice();
+  if (state.filter === 'pinned') ns = ns.filter(n => n.pinned);
+  else if (COLORS[state.filter]) ns = ns.filter(n => n.color === state.filter);
+  if (state.q) { const q = state.q.toLowerCase(); ns = ns.filter(n => (n.title + ' ' + n.body).toLowerCase().includes(q)); }
+  return ns.sort((a,b) => (b.pinned - a.pinned) || (b.updated - a.updated));
+}
+function renderSide(){
+  const navs = [['all','All Notes','📝',store.notes.length],['pinned','Pinned','📌',store.notes.filter(n=>n.pinned).length]];
+  $('#nav').innerHTML = navs.map(([k,l,ic,c]) =>
+    `<button class="nav${state.filter===k?' on':''}" data-f="${k}"><span>${ic}</span>${l}<span class="n">${c}</span></button>`).join('');
+  $('#colors').innerHTML = Object.entries(COLORS).map(([k,v]) => {
+    const c = store.notes.filter(n => n.color === k).length;
+    return `<button class="nav${state.filter===k?' on':''}" data-f="${k}"><span class="dot" style="background:${v}"></span>${k[0].toUpperCase()+k.slice(1)}<span class="n">${c||''}</span></button>`;
+  }).join('');
+}
+function renderList(){
+  const ns = visible();
+  const label = state.filter === 'all' ? 'All Notes' : state.filter === 'pinned' ? 'Pinned' : state.filter[0].toUpperCase() + state.filter.slice(1);
+  $('#lt').textContent = state.q ? 'Search' : label;
+  $('#lc').textContent = ns.length + (ns.length === 1 ? ' note' : ' notes');
+  $('#items').innerHTML = ns.length ? ns.map(n => `
+    <div class="item${n.id===state.cur?' on':''}" data-id="${n.id}">
+      <div class="t">${n.color?`<span class="dot" style="background:${COLORS[n.color]}"></span>`:''}${esc(n.title||'Untitled')}${n.pinned?' <span class="pin">📌</span>':''}</div>
+      <div class="m"><b>${when(n.updated)}</b>${esc(snippet(n.body))}</div>
+    </div>`).join('') : `<div class="empty">${state.q ? 'No matches' : 'No notes here yet'}</div>`;
+}
+function renderEditor(){
+  const n = cur(), ed = $('#ed');
+  if (!n) { ed.innerHTML = `<div class="none-sel"><div><div style="font-size:40px">🗒️</div>No note selected<br><button id="new2">New note</button></div></div>`;
+    $('#new2').onclick = newNote; return; }
+  const sw = `<span class="sw none${!n.color?' on':''}" data-c="" title="No color"></span>` +
+    Object.entries(COLORS).map(([k,v]) => `<span class="sw${n.color===k?' on':''}" data-c="${k}" style="background:${v}" title="${k}"></span>`).join('');
+  ed.innerHTML = `
+    <div class="bar">
+      <span class="stamp" id="stamp"></span>
+      <div class="swatches">${sw}</div>
+      <button class="icon${n.pinned?' on':''}" id="pinb" title="Pin">📌</button>
+      <button class="icon${state.preview?' on':''}" id="prevb" title="Preview (⌘E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="icon" id="delb" title="Delete">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    </div>
+    <div class="page">
+      <input class="title" id="ti" placeholder="Title" value="${esc(n.title)}">
+      ${state.preview ? `<div class="prev" id="pv">${md(n.body) || '<p style="color:var(--muted)">Nothing here yet.</p>'}</div>`
+                      : `<textarea class="body" id="bd" placeholder="Start writing…">${esc(n.body)}</textarea>`}
+    </div>
+    <div class="foot"><span id="wc"></span><span>Saved on this Mac</span></div>`;
+  stamp(); wc();
+  $('#ti').oninput = e => { n.title = e.target.value; touch(); };
+  if (!state.preview) { const b = $('#bd'); b.oninput = e => { n.body = e.target.value; touch(); wc(); }; }
+  else $('#pv').onchange = e => {
+    const i = +e.target.dataset.line; if (isNaN(i)) return;
+    const ls = n.body.split('\n'); ls[i] = ls[i].replace(/\[( |x|X)\]/, m => m === '[ ]' ? '[x]' : '[ ]');
+    n.body = ls.join('\n'); touch(); renderEditor();
+  };
+  ed.querySelectorAll('.sw').forEach(s => s.onclick = () => { n.color = s.dataset.c || null; touch(); renderSide(); renderEditor(); });
+  $('#pinb').onclick = () => { n.pinned = !n.pinned; touch(); renderSide(); renderEditor(); toast(n.pinned ? 'Pinned' : 'Unpinned'); };
+  $('#prevb').onclick = togglePreview;
+  $('#delb').onclick = () => { if (!confirm('Delete “' + (n.title || 'Untitled') + '”?')) return;
+    store.notes = store.notes.filter(x => x.id !== n.id); state.cur = (visible()[0] || {}).id || null; save(); renderAll(); toast('Note deleted'); };
+}
+function stamp(){ const n = cur(); if (n) $('#stamp').textContent = 'Edited ' + new Date(n.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+function wc(){ const n = cur(); if (!n) return; const w = (n.body.match(/\S+/g) || []).length; $('#wc').textContent = w + (w === 1 ? ' word' : ' words') + ' · ' + n.body.length + ' characters'; }
+function touch(){ const n = cur(); n.updated = Date.now(); save(); stamp(); renderList(); }
+function renderAll(){ renderSide(); renderList(); renderEditor(); }
+
+/* ---------- actions ---------- */
+function newNote(){
+  const n = { id: uid(), title: '', body: '', color: COLORS[state.filter] ? state.filter : null, pinned: state.filter === 'pinned', created: Date.now(), updated: Date.now() };
+  store.notes.unshift(n); state.cur = n.id; state.preview = false; state.q = ''; $('#q').value = '';
+  save(); renderAll(); $('#ti').focus();
+}
+function togglePreview(){ state.preview = !state.preview; renderEditor(); if (!state.preview) { const b = $('#bd'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+function applyTheme(){ if (store.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = store.theme; }
+
+$('#new').onclick = newNote;
+$('#q').oninput = e => { state.q = e.target.value; renderList(); };
+$('#nav').onclick = $('#colors').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.dataset.f; renderSide(); renderList(); };
+$('#items').onclick = e => { const it = e.target.closest('.item'); if (!it) return; state.cur = it.dataset.id; renderList(); renderEditor(); };
+$('#theme').onclick = () => { const order = ['auto','light','dark']; store.theme = order[(order.indexOf(store.theme) + 1) % 3]; applyTheme(); save(); toast('Theme: ' + store.theme); };
+$('#exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(store.notes, null, 2)], {type:'application/json'}));
+  a.download = 'notes-backup.json'; a.click(); toast('Notes exported');
+};
+$('#imp').onclick = () => $('#file').click();
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const arr = JSON.parse(t); if (!Array.isArray(arr)) throw 0;
+    let added = 0; arr.forEach(n => { if (n && n.id && !store.notes.some(x => x.id === n.id)) { store.notes.push(n); added++; } });
+    save(); renderAll(); toast(added + ' notes imported');
+  }).catch(() => toast('That file could not be read'));
+  e.target.value = '';
+};
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'n') { e.preventDefault(); newNote(); }
+  else if (k === 'k') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (k === 'e') { e.preventDefault(); if (cur()) togglePreview(); }
+});
+setInterval(() => { renderList(); stamp(); }, 60000);
+
+load(); applyTheme();
+state.cur = (visible()[0] || {}).id || null;
+renderAll();
+</script>
+</body>
+</html>
